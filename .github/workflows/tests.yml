@@ -1,0 +1,59 @@
+name: Test project tools
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -B -m unittest discover -s tests -v
+      - run: python -B scripts/build.py
+
+  codex-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.0'
+      - run: npm install --prefix "$RUNNER_TEMP/project-codex" --no-audit --no-fund --ignore-scripts --save-exact @openai/codex@0.171.0-alpha.13.2
+      - run: python -B scripts/build.py
+      - run: python -B tests/codex_smoke.py "$RUNNER_TEMP/project-codex/node_modules/.bin/codex" dist/codex-project-tools.pyz
+
+  rea-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.13.0'
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/project-rea" --no-audit --no-fund --ignore-scripts --omit=dev --omit=optional --save-exact rea-agents@6.7.0
+          python -m venv "$RUNNER_TEMP/project-rea/python"
+          "$RUNNER_TEMP/project-rea/python/bin/python" -m pip install --only-binary=:all: pwntools==4.15.0 pyelftools==0.33 unicorn==2.1.2
+      - run: python -B scripts/build.py
+      - run: |
+          export PATH="$RUNNER_TEMP/project-rea/node_modules/.bin:$PATH"
+          export REA_PWNTOOLS_PYTHON="$RUNNER_TEMP/project-rea/python/bin/python"
+          python -B tests/rea_smoke.py dist/codex-project-tools.pyz
