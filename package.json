@@ -1,0 +1,42 @@
+{
+  "name": "coldcoffee-cli",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Headless installer for the ColdCoffee workbench seat packs",
+  "license": "MIT",
+  "bin": {
+    "coldcoffee": "bin/coldcoffee.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 cli/tests/*.test.cjs",
+    "test:acceptance": "node cli/acceptance.cjs",
+    "test:project": "node cli/acceptance-project.cjs"
+  },
+  "dependencies": {
+    "jsonc-parser": "3.3.1",
+    "smol-toml": "1.9.0",
+    "yaml": "2.9.0"
+  },
+  "bundleDependencies": [
+    "jsonc-parser",
+    "smol-toml",
+    "yaml"
+  ],
+  "files": [
+    "bin/",
+    "cli/",
+    "desktop/src/lib/",
+    "desktop/src/shared/",
+    "desktop/resources/upstream-skills/",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "desktop/LICENSE.coldcoffee"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AnnaKarelovsky/codex-project-tools.git"
+  }
+}

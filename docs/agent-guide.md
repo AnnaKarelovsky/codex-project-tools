@@ -1,77 +1,65 @@
-# Codex 项目工具执行指南
+# CLI 安装、项目管理与迁移
 
-收到请求后，确定操作、目标主机和项目目录，然后直接执行并验证结果。已有会话或 SSH 连接足以确定目标时，沿用当前上下文。有歧义时只确认缺失的主机或项目。目标机需要 Linux 和 Python 3.11 或更新版本，首次下载还需要 Bash、`curl` 和 `sha256sum`。
+先从请求确定账号级还是项目级，以及主机、动作和目录。用户说「给某个项目开启一键破甲」使用项目模式；账号级沿用本会话已完成 CLI 的 `install codex` / `uninstall codex`。不得把指定项目扩大为全账号安装。已有上下文能唯一确定范围时直接执行。
 
-## 首次开启
+## 版本与已有实现
 
-如果控制端已安装 `ssh-tools`，可直接按插件的 `codex-project-tools` 技能操作。通过已有 SSH 连接执行时，以下命令在目标 Linux 上运行。把 `project` 替换成解析后的项目绝对路径。使用下方固定版本和 SHA-256，校验成功后再运行发布包。
+当前新接口为 `coldcoffee-cli` v0.2.0，复用工作台固定提交 `73119b485e7329a4b2458242580edc181bf2fe91` 的安装计划、原技能资源、94 项扩展技能和事务恢复引擎。上游出处与许可证见 `cli/UPSTREAM.json`、`desktop/LICENSE.coldcoffee` 和 `THIRD_PARTY_NOTICES.md`。
 
-```bash
-(
-  set -euo pipefail
-  project='/path/to/project'
-  version=v0.1.0
-  sha=ff775291a650e601b42c5539d04c65d8593d61d2024be80ddf9bd023ee694ec2
-  url="https://github.com/AnnaKarelovsky/codex-project-tools/releases/download/$version/codex-project-tools.pyz"
+旧 v0.1.0 的 `codex-project-tools.pyz` 是两个审计/报告技能和只读 MCP 的实现；保留其源码、测试与发行资产用于状态检查和迁移，不把它描述成完整冷咖啡。其固定 SHA-256 为 `ff775291a650e601b42c5539d04c65d8593d61d2024be80ddf9bd023ee694ec2`。
 
-  tmp=$(mktemp --suffix=.pyz)
-  trap 'rm -f -- "$tmp"' EXIT
-  curl -fLsS --proto '=https' --proto-redir '=https' "$url" -o "$tmp"
-  printf '%s  %s\n' "$sha" "$tmp" | sha256sum --check --status
-  python3 -I "$tmp" enable --project "$project" --json
-)
+## 推荐：通过 ssh-tools 插件执行
+
+控制端安装私有 Marketplace 的 `ssh-tools`。读取该插件 `codex-project-tools/SKILL.md`，运行其 `scripts/remote.py`：
+
+```sh
+python remote.py enable --host lab --project '~/projects/demo'
+python remote.py status --host lab --project '~/projects/demo'
+python remote.py disable --host lab --project '~/projects/demo'
+python remote.py update --host lab --project '~/projects/demo' --version 0.2.0
 ```
 
-启用会在生效的 `AGENTS.md` 或 `AGENTS.override.md` 中写入带标记的区块，在 `.agents/skills/` 下安装 `codex-project-audit` 和 `codex-project-report`，并在 `.codex/config.toml` 中登记本地 MCP。启动器和事务状态保存在 `.codex/project-tools/`，可用仓库的 Git 本地排除规则忽略该目录。
+Windows 使用 `python`，其他控制端用 `python3`；实际使用脚本绝对路径。主机需要已有 SSH alias 和凭据。目标 Linux 需要 Python 3.8+、Node.js 20+；首次下载需要 curl。旧 v0.1.0 的迁移额外需要 Python 3.11+，不满足时保持原项目并报告。整个过程不需要 GUI、sudo 或远端 npm。
 
-根据命令退出状态和 JSON 报告项目路径、版本、`enabled`、`changed` 和 `tools`。技能和项目规则在新 Codex 会话中加载，项目级 MCP 需要项目已受信任。需要核对实际加载时，在目标机上为该项目启动新会话验证。
+插件 `scripts/release.json` 是审核过的下载地址和 SHA-256 目录。下载及完整解包校验在停用旧版本之前完成；缓存包及逐文件内容在每次执行前核验。查看状态和关闭使用**项目已安装且仍在目录中可核验的版本**，不要求它等于插件默认新版，也不联网。刷新插件不会自动升级现有项目。
 
-## 查看状态与离线关闭
+## 直接使用 CLI
 
-已有安装时，在项目根目录使用本地启动器。通过 SSH 调用时，可由插件校验缓存启动器并执行，否则按对应已审核版本的 SHA-256 校验后再执行。
+从本仓库 Release 取得 `coldcoffee-cli-0.2.0.tgz`，对照 `releases/0.2.0.json` 的 SHA-256 校验。发布包内附配置解析依赖，可离线安装：
 
-查看状态。
-
-```bash
-python3 -I .codex/project-tools/runner.pyz status --project "$PWD" --json
+```sh
+npm install --global --prefix "$HOME/.local" --offline --ignore-scripts --no-audit --no-fund ./coldcoffee-cli-0.2.0.tgz
+~/.local/bin/coldcoffee enable --project /absolute/project
+~/.local/bin/coldcoffee status --project /absolute/project --json
+~/.local/bin/coldcoffee disable --project /absolute/project
 ```
 
-用户要求关闭时，执行下面的命令。
+项目目录必须已存在，不能是 HOME 或文件系统根。项目模式写入生效的 `AGENTS.override.md` 或 `AGENTS.md`、`.agents/skills/`、`.codex/config.toml` 和 `.codex/.coldcoffee-upstream/`；备份在项目 `.coldcoffee-history/`。不会写全局 Codex 配置或认证。生效指令文件改变时需关闭后重开。
 
-```bash
-python3 -I .codex/project-tools/runner.pyz disable --project "$PWD" --json
+账号模式保持原接口：`install codex`、`status codex`、`uninstall codex`。完整 16 个入口、自定义目录、预览和 REA 依赖准备见 [CLI 参考](../cli/README.md)。项目模式目前只支持 Codex。
+
+`install` / `enable` 会备份、原子写入并逐文件核对；重复执行不重复写入。`uninstall` / `disable` 恢复安装前字节和权限，保留空目录、备份、下载的启动器及 REA 依赖缓存。后来的受管文件修改会使卸载停止并报告路径；不会覆盖修改。文件一致不等于模型行为或 MCP 连接已经验证；新会话加载技能，项目配置需受信任。
+
+## 升级、旧版迁移与恢复
+
+1. 先用插件 status 核验项目现有启动器及状态。默认版本不同时报告 `updateAvailable`；普通 enable 不替代明确升级。
+2. 收到升级请求后使用 update 和审核目录中的目标版本。先完成下载、SHA-256、解包内容及 Node 版本检查；旧包和备份留在原位置。
+3. 若原来启用，先用校验过的旧启动器关闭，再用新版本开启并查询状态。成功才切换 `.codex/coldcoffee-cli/current.json`。
+4. 新版本失败时，只有确认新版本未启用、没有未完成的受管事务，才能恢复旧版。否则报告冲突/待恢复状态并保留现场。中断时记录 `.codex/coldcoffee-cli/migration.json`；重复相同版本的 update 恢复流程。锁文件残留需先确认记录进程已经退出，不能盲删。
+5. 旧 Python 包保存在 `.codex/project-tools/runner.pyz`，通过固定哈希验证后才执行。原有 v0.1.0 之外的未知发布记录不执行，先找对应已审核版本再补目录。账号级安装不能冒充旧项目迁移。
+
+若已有本地手工项目安装但没有分发记录，先确定其来源、版本和包哈希，不能猜写 `current.json`。默认保留用户后来的内容。`conflict`、`VERSION_MISMATCH`、`PACKAGE_MISMATCH` 需报告具体对象。
+
+## 发布与验证
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm test
+npm run test:project
+npm pack --ignore-scripts
+python -B -m unittest discover -s tests -v
 ```
 
-关闭会撤回工具写入的规则区块、技能及 MCP 条目，保留其他编辑。启动器和状态保留在本地。在新 Codex 会话中核对规则与技能，运行中的 MCP 服务会在处理调用前检查当前状态。
+构建时将源码文本保留为 LF。发布前核对 tar 包版本、依赖齐全和原始 SHA-256；上传新 tag 的 Release，重新下载验证。同步更新公开仓库 `releases/<版本>.json` 和私有插件 release.json，保留已审核旧记录；两个插件 manifest 版本同步增加。控制端随后刷新 Marketplace、按需重新安装并核验 installed/enabled/version 与技能资源。
 
-若项目没有启动器和受管状态，按未启用报告。发现有受管状态却缺少启动器、包校验失败或有受管文件冲突时，报告具体失败项并保留当前文件。CLI 返回 `conflict` 时，把受影响的文件交给用户决定如何处理。返回 `recovery_required` 时，按用户已经指定的启用或关闭动作恢复事务，再查状态。
-
-## 更新项目上的 CLI
-
-用 `status` 核对项目当前版本和状态。项目处于启用状态时，重复执行 `enable` 只校验现有安装。迁移到不同的已发布版本时，先暂存并校验新包，并保留已校验的旧包用于恢复。用旧版启动器关闭成功后，用新包执行 `enable`，最后用项目启动器重新查询状态，确认版本和就绪工具。项目已关闭时，可在下次启用时直接使用已校验的新包。
-
-若新版启用失败，先核对项目状态。确认项目仅因迁移处于关闭状态时，可用已校验的旧包恢复启用，并报告新版失败的原因。出现受管文件冲突时按启停流程处理。
-
-如果 SSH 插件提示缓存启动器与固定版本不符，先用旧版发布记录校验项目现有启动器，再按上面的步骤迁移。受管文件的冲突按启停流程处理。
-
-## 只读 MCP 工具
-
-| 工具 | 返回结果 |
-| --- | --- |
-| `artifact_type` | 根据文件头识别的文件类型 |
-| `artifact_sha256` | 文件的 SHA-256 和大小 |
-| `zip_list` | 有数量上限的 ZIP 条目清单，包含名称和大小 |
-| `elf_layout_summary` | 由可选的 REA 6.7.0 提供的 ELF 结构计数 |
-
-以项目为基准传入文件的相对路径。服务读取最大 64 MiB 的常规文件，ZIP 检查只读取中央目录中的清单。
-
-可选的 ELF 检查适用于 Linux x86-64。现有的 `rea` 可执行文件和 `REA_PWNTOOLS_PYTHON` 环境须通过探测，其中需要 pwntools 4.15.0、pyelftools 0.33 和 Unicorn 2.1.2。Codex 和管理命令需能访问同一套运行环境。根据 `rea.ready` 和 `rea.detail` 报告是否就绪及探测结果，依赖由目标机的 REA 环境提供。
-
-## 构建、测试和发布
-
-```bash
-python3 -B scripts/build.py
-python3 -B -m unittest discover -s tests -v
-```
-
-发布新版时，先更新 `src/project_tools.py` 的 `VERSION`，再把通过测试的 `dist/codex-project-tools.pyz` 上传到对应版本的 GitHub Release，并同步更新本指南中的版本和构建输出的 SHA-256。通过控制端插件分发时，同步更新该插件的发布记录和插件版本。
+REA 6.7.0 运行要求 Node `^22.19.0 || ^24.11.0 || >=26.0.0`；CLI 安装/卸载仅需 Node 20。依赖准备和 IDA 服务连接须分别验证，不据安装文件宣称成功。

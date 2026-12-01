@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/3641397194-wq/gpt6-Astra",
+  "commit": "73119b485e7329a4b2458242580edc181bf2fe91",
+  "desktopVersion": "3.3.0-preview.6",
+  "cliVersion": "0.2.0",
+  "note": "Migrated verified headless CLI into AnnaKarelovsky/codex-project-tools; adds project scope and plugin distribution, reuses unmodified upstream seat packs and transaction engine."
+}

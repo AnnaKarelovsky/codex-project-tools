@@ -1,17 +1,18 @@
-# Codex 项目工具
+# 冷咖啡命令行与 Codex 项目工具
 
-给 Linux 上的 Codex 项目加上防御性代码审计、分析报告和只读文件检查。可以在目标机上直接交给 agent，也可以交给已经能通过 SSH 访问目标机的 agent。
+把冷咖啡工作台的安装、卸载和检查搬到命令行，支持 lab、NAS 等无图形界面的 Linux。既能安装到账号配置目录，也能只为指定 Codex 项目启用；保留旧版项目工具的迁移能力。
 
-## 交给 agent 安装
+## 交给 agent 安装或更新
 
-把这段话发给 Codex，填上目标主机和项目路径。Codex 已经在目标项目里时，直接写「当前项目」。
+> 请读取 https://github.com/AnnaKarelovsky/codex-project-tools 的 README 和 docs/agent-guide.md，在 `<主机>` 的 `<项目路径>` 开启冷咖啡项目工具。直接执行、检查状态；如果已有旧版，先核对版本再迁移，保留其他配置。
 
-> 请读 https://github.com/AnnaKarelovsky/codex-project-tools 的 README 和 `docs/agent-guide.md`，在 `<主机>` 的 `<项目路径>` 开启项目工具。请直接执行安装，确认状态，并告诉我有哪些检查工具可用。
+账号级安装可以直接说「在 lab 的当前账号为 Codex 安装冷咖啡」，无需提供项目目录。
 
-## 之后怎么用
+## 日常请求
 
-- 查看 `<主机>` 上 `<项目路径>` 的项目工具状态。
-- 关闭 `<主机>` 上 `<项目路径>` 的项目工具。
-- 把 `<主机>` 上 `<项目路径>` 的项目工具更新到 `<发布版本>`。
+- 给 lab 上的 ~/projects/demo 开启一键破甲。
+- 查看或关闭 lab 上 ~/projects/demo 的项目工具。
+- 把 lab 上 ~/projects/demo 的项目工具更新到指定发布版本。
+- 在 NAS 的当前账号卸载 Codex 冷咖啡。
 
-安装、启停、版本更新和排错细节见 [给 agent 的执行指南](docs/agent-guide.md)。
+安装、固定版本、校验、离线关闭、升级恢复和排错见 [agent 执行指南](docs/agent-guide.md)。多台控制端的自然语言入口由私有的 `AnnaKarelovsky/codex-plugins` 仓库提供。
