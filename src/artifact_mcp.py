@@ -25,6 +25,7 @@ MCP_VERSION = "2025-06-18"
 MCP_VERSIONS = ("2024-11-05", "2025-03-26", MCP_VERSION, "2025-11-25")
 REA_VERSION = "6.7.0"
 REA_TOOL = "inspect_binary_layout"
+REA_CATALOG_LIMIT = 4 * 1024 * 1024
 MAX_ARTIFACT = 64 * 1024 * 1024
 MAX_LINE = 2 * 1024 * 1024
 MAX_ZIP_ENTRIES = 200
@@ -105,7 +106,7 @@ class ReaSession:
         self.process.stdin.write((json.dumps({"jsonrpc": "2.0", **message}) + "\n").encode("utf-8"))
         self.process.stdin.flush()
 
-    def request(self, method, params, timeout=5):
+    def request(self, method, params, timeout=5, limit=MAX_LINE):
         self.request_id += 1
         self.send({"id": self.request_id, "method": method, "params": params})
         deadline = time.monotonic() + timeout
@@ -127,7 +128,7 @@ class ReaSession:
                 if not selector.select(remaining):
                     raise ProjectError("REA did not reply before the timeout.")
                 chunk = os.read(self.process.stdout.fileno(), 65536)
-                if not chunk or len(self.buffer) + len(chunk) > MAX_LINE:
+                if not chunk or len(self.buffer) + len(chunk) > limit:
                     raise ProjectError("REA ended the session or exceeded the reply size limit.")
                 self.buffer += chunk
 
@@ -181,7 +182,7 @@ def discover_rea(root: Path) -> tuple[Rea | None, str]:
             if result.returncode != 0:
                 return None, "REA requires pwntools 4.15.0, pyelftools 0.33 and Unicorn 2.1.2 in that Python environment."
             with rea_session(rea, temporary) as session:
-                tools = session.request("tools/list", {}).get("tools", [])
+                tools = session.request("tools/list", {}, limit=REA_CATALOG_LIMIT).get("tools", [])
                 if not any(isinstance(tool, dict) and tool.get("name") == REA_TOOL for tool in tools):
                     return None, "REA did not advertise its offline layout tool."
     except (OSError, ValueError, ProjectError, subprocess.SubprocessError) as exc:

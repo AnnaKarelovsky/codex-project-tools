@@ -7,7 +7,7 @@ Enable or disable defensive code review, reporting, and read-only artifact inspe
 Download `codex-project-tools.pyz` from a versioned release and use the SHA-256 pinned with that version. This shell command verifies the downloaded bytes before running the installer. Set `project` to the target directory on the Linux host. A separate operator skill can resolve the SSH host and invoke the same sequence remotely.
 
 ```bash
-owner=AnnaKarelovsky; version=v0.1.0; sha=728c339238f5ce113d3281c9357e6de0a6f3aabe4f6a24fbf75274186e296e60; project='/path/to/project'; tmp=$(mktemp --suffix=.pyz) && (trap 'rm -f -- "$tmp"' EXIT; curl -fLsS --proto '=https' --proto-redir '=https' "https://github.com/$owner/codex-project-tools/releases/download/$version/codex-project-tools.pyz" -o "$tmp" && printf '%s  %s\n' "$sha" "$tmp" | sha256sum --check --status && python3 "$tmp" enable --project "$project" --json)
+owner=AnnaKarelovsky; version=v0.1.0; sha=ff775291a650e601b42c5539d04c65d8593d61d2024be80ddf9bd023ee694ec2; project='/path/to/project'; tmp=$(mktemp --suffix=.pyz) && (trap 'rm -f -- "$tmp"' EXIT; curl -fLsS --proto '=https' --proto-redir '=https' "https://github.com/$owner/codex-project-tools/releases/download/$version/codex-project-tools.pyz" -o "$tmp" && printf '%s  %s\n' "$sha" "$tmp" | sha256sum --check --status && python3 "$tmp" enable --project "$project" --json)
 ```
 
 Open a new Codex session from the trusted project. The command manages a marked block in the applicable `AGENTS.md` or `AGENTS.override.md`, two skills under `.agents/skills/`, and one MCP table in `.codex/config.toml`. While enabling, it stores a launcher and local transaction state under `.codex/project-tools/`. Add that state directory to your local Git exclude rules if desired.
